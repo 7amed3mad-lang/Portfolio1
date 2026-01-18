@@ -1,0 +1,858 @@
+ <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NutriPlan - Food, Nutrition & Fitness Planner</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+          }
+        }
+      }
+    </script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <style>
+      /* Custom Scrollbar */
+      ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #f1f1f1; 
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #10b981; 
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #059669; 
+      }
+
+      /* Sidebar Overlay Transition */
+      .sidebar-overlay {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        z-index: 35;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s ease;
+      }
+      .sidebar-overlay.active {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      /* Mobile Sidebar Transition */
+      @media (max-width: 1024px) {
+        #sidebar {
+          transform: translateX(-100%);
+          transition: transform 0.3s ease;
+        }
+        #sidebar.active {
+          transform: translateX(0);
+        }
+        #main-content {
+          margin-left: 0 !important;
+        }
+      }
+
+      /* Modal Animation */
+      .modal-enter {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      .modal-enter-active {
+        opacity: 1;
+        transform: scale(1);
+        transition: opacity 300ms, transform 300ms;
+      }
+      .modal-exit {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .modal-exit-active {
+        opacity: 0;
+        transform: scale(0.95);
+        transition: opacity 200ms, transform 200ms;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 font-sans text-gray-800">
+
+    <!-- Loading Overlay -->
+    <div id="app-loading-overlay" class="fixed inset-0 bg-white z-[100] flex items-center justify-center transition-opacity duration-500">
+      <div class="text-center">
+        <div class="relative w-20 h-20 mx-auto mb-6">
+          <div class="absolute inset-0 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 animate-pulse"></div>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <i class="fa-solid fa-leaf text-white text-3xl animate-bounce"></i>
+          </div>
+        </div>
+        <h2 class="text-2xl font-bold text-gray-900 mb-2">NutriPlan</h2>
+        <p class="text-gray-500 mb-4">Loading your wellness journey...</p>
+        <div class="flex items-center justify-center gap-1">
+          <div class="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style="animation-delay: 0ms"></div>
+          <div class="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style="animation-delay: 150ms"></div>
+          <div class="w-2 h-2 bg-emerald-500 rounded-full animate-bounce" style="animation-delay: 300ms"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Overlay -->
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <div id="sidebar" class="fixed left-0 top-0 h-full w-72 bg-white border-r border-gray-200 flex flex-col z-40 lg:translate-x-0">
+      <div class="p-6 border-b border-gray-100">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-200">
+              <i class="fa-solid fa-leaf text-white text-lg"></i>
+            </div>
+            <div>
+              <h1 class="text-xl font-bold text-gray-900">NutriPlan</h1>
+              <p class="text-xs text-gray-500">Your Wellness Journey</p>
+            </div>
+          </div>
+          <button id="sidebar-close-btn" class="lg:hidden text-gray-400 hover:text-gray-600" aria-label="Close menu">
+            <i class="fa-solid fa-xmark text-xl"></i>
+          </button>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-4 py-6 overflow-y-auto">
+        <div class="mb-6">
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-3">Main Menu</p>
+          <ul class="space-y-1">
+            <li>
+              <a class="flex items-center gap-3 px-3 py-2.5 bg-emerald-50 text-emerald-700 rounded-lg transition-all border border-emerald-100" href="#">
+                <i class="fa-solid fa-utensils w-5"></i>
+                <span class="font-semibold">Meals & Recipes</span>
+              </a>
+            </li>
+            <li>
+              <a class="flex items-center gap-3 px-3 py-2.5 text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-lg transition-all" href="#">
+                <i class="fa-solid fa-barcode w-5"></i>
+                <span class="font-medium">Product Scanner</span>
+              </a>
+            </li>
+            <li>
+              <a class="flex items-center gap-3 px-3 py-2.5 text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-lg transition-all" href="#">
+                <i class="fa-solid fa-clipboard-list w-5"></i>
+                <span class="font-medium">Food Log</span>
+              </a>
+            </li>
+            <li>
+              <a class="flex items-center gap-3 px-3 py-2.5 text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-lg transition-all" href="#">
+                <i class="fa-solid fa-chart-line w-5"></i>
+                <span class="font-medium">Analytics</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        
+        <div>
+          <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 px-3">Community</p>
+          <ul class="space-y-1">
+             <li>
+              <a class="flex items-center gap-3 px-3 py-2.5 text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-lg transition-all" href="#">
+                <i class="fa-solid fa-users w-5"></i>
+                <span class="font-medium">Groups</span>
+              </a>
+            </li>
+            <li>
+              <a class="flex items-center gap-3 px-3 py-2.5 text-gray-600 hover:bg-gray-50 hover:text-gray-900 rounded-lg transition-all" href="#">
+                <i class="fa-solid fa-medal w-5"></i>
+                <span class="font-medium">Challenges</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="p-4 border-t border-gray-200">
+        <button class="flex items-center gap-3 px-3 py-2 w-full hover:bg-gray-50 rounded-lg transition-colors text-left">
+          <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Youssef" alt="User" class="w-10 h-10 rounded-full bg-gray-100" />
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-gray-900 text-sm truncate">Youssef Amir</p>
+            <p class="text-xs text-gray-500">Premium Member</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-gray-400 text-xs"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div id="main-content" class="lg:ml-72 transition-all duration-300">
+      
+      <!-- Header -->
+      <header id="header" class="bg-white border-b border-gray-200 sticky top-0 z-30">
+        <div class="px-4 lg:px-8 py-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-4 flex-1">
+              <button id="header-menu-btn" class="lg:hidden text-gray-600 hover:text-gray-900 p-2 -ml-2" aria-label="Toggle menu">
+                <i class="fa-solid fa-bars text-xl"></i>
+              </button>
+              <div>
+                <h1 class="text-2xl font-bold text-gray-900">Meals & Recipes</h1>
+                <p class="text-sm text-gray-500 mt-1 hidden sm:block">Discover delicious and nutritious recipes tailored for you</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-4">
+               <button class="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-600 hover:bg-gray-100 hover:text-emerald-600 transition-colors relative">
+                  <i class="fa-solid fa-bell"></i>
+                  <span class="absolute top-2 right-2.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+               </button>
+               <button class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors hidden sm:block shadow-md shadow-emerald-200">
+                  + Create Recipe
+               </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Search & Filters -->
+      <section id="search-filters-section" class="px-4 lg:px-8 py-6 bg-white border-b border-gray-200">
+        <div>
+          <div class="mb-6">
+            <div class="relative w-full max-w-3xl">
+              <i class="fa-solid fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+              <input type="text" placeholder="Search recipes by name, ingredient, or cuisine..." class="w-full pl-12 pr-4 py-3.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all text-sm shadow-sm" />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-hide no-scrollbar">
+            <button class="px-4 py-2 bg-emerald-600 text-white rounded-full font-medium text-sm whitespace-nowrap hover:bg-emerald-700 transition-all shadow-md shadow-emerald-200">
+              All Recipes
+            </button>
+            <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-full font-medium text-sm whitespace-nowrap hover:bg-gray-200 transition-all border border-transparent hover:border-gray-300">
+              <i class="fa-solid fa-fire mr-1.5 text-orange-500"></i> High Protein
+            </button>
+            <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-full font-medium text-sm whitespace-nowrap hover:bg-gray-200 transition-all border border-transparent hover:border-gray-300">
+              <i class="fa-solid fa-heart mr-1.5 text-rose-500"></i> Low Carb
+            </button>
+            <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-full font-medium text-sm whitespace-nowrap hover:bg-gray-200 transition-all border border-transparent hover:border-gray-300">
+              <i class="fa-solid fa-leaf mr-1.5 text-green-500"></i> Vegan
+            </button>
+            <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-full font-medium text-sm whitespace-nowrap hover:bg-gray-200 transition-all border border-transparent hover:border-gray-300">
+              <i class="fa-solid fa-wheat-awn-circle-exclamation mr-1.5 text-amber-500"></i> Gluten-Free
+            </button>
+            <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-full font-medium text-sm whitespace-nowrap hover:bg-gray-200 transition-all border border-transparent hover:border-gray-300">
+              <i class="fa-solid fa-clock mr-1.5 text-blue-500"></i> Quick Meals
+            </button>
+            <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-full font-medium text-sm whitespace-nowrap hover:bg-gray-200 transition-all border border-transparent hover:border-gray-300">
+              <i class="fa-solid fa-bowl-rice mr-1.5 text-purple-500"></i> Keto
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Categories Section -->
+      <section id="meal-categories-section" class="px-4 lg:px-8 py-6 bg-white">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-xl font-bold text-gray-900">Browse by Meal Type</h2>
+              <p class="text-xs text-gray-500 mt-0.5">Find the perfect recipe for any time of day</p>
+            </div>
+            <button class="text-emerald-600 font-medium text-sm hover:text-emerald-700 flex items-center gap-1">
+              View All <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3" id="categories-grid">
+            <!-- Skeletons (Hidden by JS later) -->
+            <div class="category-skeleton bg-gray-100 rounded-xl p-3 animate-pulse">
+               <div class="flex items-center gap-2.5 mb-2">
+                 <div class="w-9 h-9 bg-gray-200 rounded-lg"></div>
+                 <div class="flex-1">
+                   <div class="h-4 bg-gray-200 rounded w-16 mb-1"></div>
+                   <div class="h-3 bg-gray-200 rounded w-12"></div>
+                 </div>
+               </div>
+            </div>
+            <div class="category-skeleton bg-gray-100 rounded-xl p-3 animate-pulse"><div class="h-12 bg-gray-200 rounded-lg"></div></div>
+            <div class="category-skeleton bg-gray-100 rounded-xl p-3 animate-pulse"><div class="h-12 bg-gray-200 rounded-lg"></div></div>
+            <div class="category-skeleton bg-gray-100 rounded-xl p-3 animate-pulse"><div class="h-12 bg-gray-200 rounded-lg"></div></div>
+            <div class="category-skeleton bg-gray-100 rounded-xl p-3 animate-pulse"><div class="h-12 bg-gray-200 rounded-lg"></div></div>
+            <div class="category-skeleton bg-gray-100 rounded-xl p-3 animate-pulse"><div class="h-12 bg-gray-200 rounded-lg"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- All Recipes Section -->
+      <section id="all-recipes-section" class="px-4 lg:px-8 py-8 bg-gray-50 min-h-screen">
+        <div>
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h2 class="text-2xl font-bold text-gray-900">All Recipes</h2>
+              <p id="recipe-count-label" class="text-sm text-gray-600 mt-1">Loading recipes...</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="flex bg-gray-200 rounded-lg p-1" id="view-toggle">
+                <button id="grid-view-btn" class="px-3 py-1.5 bg-white rounded-md shadow-sm text-emerald-600" title="Grid View">
+                  <i class="fa-solid fa-table-cells"></i>
+                </button>
+                <button id="list-view-btn" class="px-3 py-1.5 text-gray-500 hover:text-gray-700" title="List View">
+                  <i class="fa-solid fa-list"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <!-- Loading Skeletons -->
+            <div class="recipe-skeleton bg-white rounded-xl overflow-hidden shadow-sm animate-pulse">
+              <div class="h-48 bg-gray-200"></div>
+              <div class="p-4">
+                <div class="h-5 bg-gray-200 rounded w-3/4 mb-2"></div>
+                <div class="h-3 bg-gray-200 rounded w-full mb-1"></div>
+                <div class="h-3 bg-gray-200 rounded w-2/3 mb-3"></div>
+                <div class="flex justify-between">
+                  <div class="h-4 bg-gray-200 rounded w-16"></div>
+                  <div class="h-4 bg-gray-200 rounded w-12"></div>
+                </div>
+              </div>
+            </div>
+            <!-- Repeat skeletons for visual -->
+            <div class="recipe-skeleton bg-white rounded-xl overflow-hidden shadow-sm animate-pulse"><div class="h-48 bg-gray-200"></div><div class="p-4"><div class="h-4 bg-gray-200 mb-2"></div><div class="h-4 bg-gray-200 w-2/3"></div></div></div>
+            <div class="recipe-skeleton bg-white rounded-xl overflow-hidden shadow-sm animate-pulse"><div class="h-48 bg-gray-200"></div><div class="p-4"><div class="h-4 bg-gray-200 mb-2"></div><div class="h-4 bg-gray-200 w-2/3"></div></div></div>
+            <div class="recipe-skeleton bg-white rounded-xl overflow-hidden shadow-sm animate-pulse"><div class="h-48 bg-gray-200"></div><div class="p-4"><div class="h-4 bg-gray-200 mb-2"></div><div class="h-4 bg-gray-200 w-2/3"></div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="bg-white border-t border-gray-200 py-8 px-8 text-center text-gray-500 text-sm">
+        <p>&copy; 2024 NutriPlan. All rights reserved.</p>
+        <p class="mt-2">Designed for better health.</p>
+      </footer>
+    </div>
+
+    <!-- Recipe Detail Modal (Fixed Overlay) -->
+    <div id="recipe-modal-backdrop" class="fixed inset-0 bg-black/50 z-50 hidden backdrop-blur-sm transition-opacity opacity-0" aria-hidden="true"></div>
+    
+    <div id="recipe-detail-modal" class="fixed inset-0 z-50 hidden pointer-events-none flex items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-6xl h-[90vh] bg-white rounded-2xl shadow-2xl pointer-events-auto overflow-hidden flex flex-col transform transition-all scale-95 opacity-0" id="modal-content">
+        
+        <!-- Modal Header -->
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-white sticky top-0 z-10">
+            <h3 class="text-lg font-bold text-gray-800">Recipe Details</h3>
+            <button id="close-modal-btn" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-red-50 hover:text-red-500 transition-colors">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Modal Body (Scrollable) -->
+        <div class="overflow-y-auto flex-1 p-6 md:p-8 bg-gray-50/50">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <!-- Left Column: Info -->
+              <div id="recipe-detail-left">
+                <div class="mb-6">
+                  <div class="flex flex-wrap items-center gap-2 mb-3" id="modal-tags">
+                    <!-- Tags injected via JS -->
+                  </div>
+                  <h2 class="text-3xl font-bold text-gray-900 mb-2 leading-tight" id="modal-title">
+                    Mediterranean Grilled Salmon
+                  </h2>
+                  <p class="text-gray-600 mb-4" id="modal-description">
+                    A perfectly grilled salmon fillet served with a colorful medley of roasted Mediterranean vegetables.
+                  </p>
+                  <div class="flex items-center gap-6 mb-6">
+                    <div class="flex items-center gap-2">
+                      <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=Maria" alt="Chef" class="w-8 h-8 rounded-full object-cover bg-gray-200" />
+                      <div>
+                        <p class="text-sm font-semibold text-gray-900">Chef Maria Rodriguez</p>
+                        <p class="text-xs text-gray-500">Nutrition Expert</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1 text-amber-400">
+                      <i class="fa-solid fa-star"></i>
+                      <i class="fa-solid fa-star"></i>
+                      <i class="fa-solid fa-star"></i>
+                      <i class="fa-solid fa-star"></i>
+                      <i class="fa-solid fa-star-half-stroke"></i>
+                      <span class="text-sm font-bold text-gray-900 ml-1">4.8</span>
+                      <span class="text-xs text-gray-500 ml-1">(342 reviews)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="h-64 md:h-96 rounded-2xl overflow-hidden mb-6 shadow-md relative group">
+                  <img id="modal-image" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" src="" alt="Recipe Image" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
+                </div>
+
+                <div class="grid grid-cols-4 gap-2 md:gap-4 mb-6">
+                  <div class="bg-emerald-50 rounded-xl p-3 md:p-4 text-center border border-emerald-100">
+                    <i class="fa-solid fa-clock text-emerald-600 text-xl md:text-2xl mb-2"></i>
+                    <p class="text-[10px] md:text-xs text-gray-500 mb-1">Prep</p>
+                    <p class="text-sm md:text-lg font-bold text-gray-900" id="modal-prep">15 min</p>
+                  </div>
+                  <div class="bg-blue-50 rounded-xl p-3 md:p-4 text-center border border-blue-100">
+                    <i class="fa-solid fa-fire-burner text-blue-600 text-xl md:text-2xl mb-2"></i>
+                    <p class="text-[10px] md:text-xs text-gray-500 mb-1">Cook</p>
+                    <p class="text-sm md:text-lg font-bold text-gray-900" id="modal-cook">15 min</p>
+                  </div>
+                  <div class="bg-purple-50 rounded-xl p-3 md:p-4 text-center border border-purple-100">
+                    <i class="fa-solid fa-utensils text-purple-600 text-xl md:text-2xl mb-2"></i>
+                    <p class="text-[10px] md:text-xs text-gray-500 mb-1">Serves</p>
+                    <p class="text-sm md:text-lg font-bold text-gray-900" id="modal-servings">4</p>
+                  </div>
+                  <div class="bg-orange-50 rounded-xl p-3 md:p-4 text-center border border-orange-100">
+                    <i class="fa-solid fa-signal text-orange-600 text-xl md:text-2xl mb-2"></i>
+                    <p class="text-[10px] md:text-xs text-gray-500 mb-1">Level</p>
+                    <p class="text-sm md:text-lg font-bold text-gray-900" id="modal-difficulty">Medium</p>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-xl p-6 mb-6 shadow-sm border border-gray-100">
+                  <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-list-check text-emerald-600"></i> Ingredients
+                  </h3>
+                  <div class="space-y-3" id="modal-ingredients">
+                    <!-- Ingredients injected via JS -->
+                  </div>
+                  <button onclick="addToCart()" class="mt-6 w-full py-3 bg-emerald-100 text-emerald-700 rounded-xl font-semibold hover:bg-emerald-200 transition-all flex items-center justify-center gap-2 shadow-sm">
+                    <i class="fa-solid fa-cart-plus"></i> Add All to Shopping List
+                  </button>
+                </div>
+              </div>
+
+              <!-- Right Column: Nutrition & Instructions -->
+              <div id="recipe-detail-right">
+                <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl p-6 mb-6 border border-emerald-100 shadow-inner">
+                  <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-emerald-600"></i> Nutrition Facts
+                  </h3>
+                  <div class="text-center mb-4 pb-4 border-b border-emerald-200/50">
+                    <p class="text-sm text-gray-600 mb-1">Calories per serving</p>
+                    <p class="text-5xl font-bold text-gray-900" id="modal-calories">485</p>
+                  </div>
+                  <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-white/80 rounded-lg p-3 text-center backdrop-blur-sm">
+                      <p class="text-xs text-gray-500 mb-1">Protein</p>
+                      <p class="text-xl font-bold text-emerald-600" id="modal-protein">42g</p>
+                      <p class="text-[10px] text-gray-400">34% DV</p>
+                    </div>
+                    <div class="bg-white/80 rounded-lg p-3 text-center backdrop-blur-sm">
+                      <p class="text-xs text-gray-500 mb-1">Carbs</p>
+                      <p class="text-xl font-bold text-blue-600" id="modal-carbs">18g</p>
+                      <p class="text-[10px] text-gray-400">6% DV</p>
+                    </div>
+                    <div class="bg-white/80 rounded-lg p-3 text-center backdrop-blur-sm">
+                      <p class="text-xs text-gray-500 mb-1">Fat</p>
+                      <p class="text-xl font-bold text-purple-600" id="modal-fat">28g</p>
+                      <p class="text-[10px] text-gray-400">36% DV</p>
+                    </div>
+                    <div class="bg-white/80 rounded-lg p-3 text-center backdrop-blur-sm">
+                      <p class="text-xs text-gray-500 mb-1">Fiber</p>
+                      <p class="text-xl font-bold text-orange-600" id="modal-fiber">6g</p>
+                      <p class="text-[10px] text-gray-400">21% DV</p>
+                    </div>
+                  </div>
+                  <div class="space-y-3 bg-white/50 p-4 rounded-lg">
+                    <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                      <span class="text-sm text-gray-700">Saturated Fat</span>
+                      <span class="text-sm font-semibold text-gray-900">4.2g (21%)</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                      <span class="text-sm text-gray-700">Cholesterol</span>
+                      <span class="text-sm font-semibold text-gray-900">95mg (32%)</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b border-gray-100 pb-2">
+                      <span class="text-sm text-gray-700">Sodium</span>
+                      <span class="text-sm font-semibold text-gray-900">420mg (18%)</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                      <span class="text-sm text-gray-700">Iron</span>
+                      <span class="text-sm font-semibold text-gray-900">15% DV</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Instructions Placeholder (since original code cut off here) -->
+                <div class="bg-white rounded-xl p-6 border border-gray-100 shadow-sm">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-list-ol text-emerald-600"></i> Instructions
+                    </h3>
+                    <div class="space-y-6">
+                        <div class="flex gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold">1</div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 mb-1">Prepare the Marinade</h4>
+                                <p class="text-sm text-gray-600">In a small bowl, whisk together olive oil, lemon juice, minced garlic, and herbs. Season generously with salt and pepper.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold">2</div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 mb-1">Season Salmon</h4>
+                                <p class="text-sm text-gray-600">Place salmon fillets in a shallow dish and pour half the marinade over them. Let sit for 10 minutes.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-4">
+                            <div class="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold">3</div>
+                            <div>
+                                <h4 class="font-bold text-gray-900 mb-1">Grill & Serve</h4>
+                                <p class="text-sm text-gray-600">Grill salmon for 4-5 minutes per side until flaky. Serve immediately with roasted vegetables.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+              </div>
+            </div>
+        </div>
+        
+        <!-- Modal Footer -->
+        <div class="p-4 border-t border-gray-100 bg-gray-50 flex justify-end gap-3 sticky bottom-0 z-10">
+             <button id="close-modal-footer" class="px-5 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-all">Close</button>
+             <button class="px-5 py-2.5 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-200">Start Cooking Mode</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+      // --- Data ---
+      const categories = [
+        { name: "Breakfast", icon: "fa-mug-hot", color: "text-orange-500", bg: "bg-orange-50", count: "120+ Recipes" },
+        { name: "Lunch", icon: "fa-burger", color: "text-emerald-500", bg: "bg-emerald-50", count: "85+ Recipes" },
+        { name: "Dinner", icon: "fa-utensils", color: "text-blue-500", bg: "bg-blue-50", count: "150+ Recipes" },
+        { name: "Snacks", icon: "fa-apple-whole", color: "text-red-500", bg: "bg-red-50", count: "40+ Recipes" },
+        { name: "Desserts", icon: "fa-ice-cream", color: "text-purple-500", bg: "bg-purple-50", count: "30+ Recipes" },
+        { name: "Drinks", icon: "fa-glass-water", color: "text-cyan-500", bg: "bg-cyan-50", count: "25+ Recipes" }
+      ];
+
+      const recipes = [
+        {
+          id: 1,
+          title: "Mediterranean Grilled Salmon",
+          image: "https://images.unsplash.com/photo-1467003909585-2f8a7270028d?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
+          time: "30 min",
+          calories: 485,
+          protein: "42g",
+          carbs: "18g",
+          fat: "28g",
+          tags: ["High Protein", "Low Carb", "Gluten-Free"],
+          chef: "Maria R.",
+          rating: 4.8
+        },
+        {
+          id: 2,
+          title: "Quinoa & Avocado Salad",
+          image: "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
+          time: "15 min",
+          calories: 320,
+          protein: "12g",
+          carbs: "35g",
+          fat: "18g",
+          tags: ["Vegan", "Quick Meal"],
+          chef: "Alex T.",
+          rating: 4.5
+        },
+        {
+          id: 3,
+          title: "Keto Beef Stir-Fry",
+          image: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
+          time: "25 min",
+          calories: 550,
+          protein: "45g",
+          carbs: "10g",
+          fat: "32g",
+          tags: ["Keto", "High Protein"],
+          chef: "John D.",
+          rating: 4.7
+        },
+        {
+          id: 4,
+          title: "Berry & Yogurt Parfait",
+          image: "https://images.unsplash.com/photo-1488477181946-6428a029177b?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
+          time: "5 min",
+          calories: 210,
+          protein: "15g",
+          carbs: "28g",
+          fat: "4g",
+          tags: ["Breakfast", "Vegetarian"],
+          chef: "Sarah L.",
+          rating: 4.9
+        },
+        {
+          id: 5,
+          title: "Chicken Pesto Pasta",
+          image: "https://images.unsplash.com/photo-1473093295043-cdd812d0e601?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
+          time: "35 min",
+          calories: 620,
+          protein: "38g",
+          carbs: "65g",
+          fat: "22g",
+          tags: ["Comfort Food", "Dinner"],
+          chef: "Mario B.",
+          rating: 4.6
+        },
+        {
+          id: 6,
+          title: "Green Detox Smoothie",
+          image: "https://images.unsplash.com/photo-1610970881699-44a5587cabec?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
+          time: "5 min",
+          calories: 140,
+          protein: "4g",
+          carbs: "28g",
+          fat: "1g",
+          tags: ["Detox", "Drink", "Vegan"],
+          chef: "Anna W.",
+          rating: 4.4
+        },
+         {
+          id: 7,
+          title: "Spicy Tofu Bowl",
+          image: "https://images.unsplash.com/photo-1543362906-ac1b782b2888?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
+          time: "40 min",
+          calories: 380,
+          protein: "22g",
+          carbs: "45g",
+          fat: "12g",
+          tags: ["Vegan", "Spicy"],
+          chef: "Kenji J.",
+          rating: 4.8
+        },
+         {
+          id: 8,
+          title: "Blueberry Pancakes",
+          image: "https://images.unsplash.com/photo-1528207776546-365bb710ee93?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80",
+          time: "20 min",
+          calories: 410,
+          protein: "8g",
+          carbs: "75g",
+          fat: "10g",
+          tags: ["Breakfast", "Sweet"],
+          chef: "Betty C.",
+          rating: 4.9
+        }
+      ];
+
+      // --- Initialization ---
+      document.addEventListener('DOMContentLoaded', () => {
+        
+        // 1. Simulate Loading
+        setTimeout(() => {
+          const loader = document.getElementById('app-loading-overlay');
+          loader.classList.add('opacity-0', 'pointer-events-none');
+          
+          // Render Content
+          renderCategories();
+          renderRecipes();
+          document.getElementById('recipe-count-label').textContent = `${recipes.length} recipes found`;
+          
+          setTimeout(() => loader.remove(), 500);
+        }, 2000); // 2 seconds load time
+
+        // 2. Sidebar Logic
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        const menuBtn = document.getElementById('header-menu-btn');
+        const closeBtn = document.getElementById('sidebar-close-btn');
+
+        function toggleSidebar() {
+          const isMobile = window.innerWidth < 1024;
+          if (isMobile) {
+            sidebar.classList.toggle('active');
+            sidebarOverlay.classList.toggle('active');
+          }
+        }
+
+        menuBtn.addEventListener('click', toggleSidebar);
+        closeBtn.addEventListener('click', toggleSidebar);
+        sidebarOverlay.addEventListener('click', toggleSidebar);
+
+        // 3. View Toggle Logic
+        const gridBtn = document.getElementById('grid-view-btn');
+        const listBtn = document.getElementById('list-view-btn');
+        const recipesContainer = document.getElementById('recipes-grid');
+
+        gridBtn.addEventListener('click', () => {
+          recipesContainer.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6';
+          gridBtn.className = 'px-3 py-1.5 bg-white rounded-md shadow-sm text-emerald-600';
+          listBtn.className = 'px-3 py-1.5 text-gray-500 hover:text-gray-700';
+        });
+
+        listBtn.addEventListener('click', () => {
+          recipesContainer.className = 'grid grid-cols-1 gap-4';
+          listBtn.className = 'px-3 py-1.5 bg-white rounded-md shadow-sm text-emerald-600';
+          gridBtn.className = 'px-3 py-1.5 text-gray-500 hover:text-gray-700';
+        });
+
+        // 4. Modal Logic
+        const modalBackdrop = document.getElementById('recipe-modal-backdrop');
+        const modal = document.getElementById('recipe-detail-modal');
+        const modalContent = document.getElementById('modal-content');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const closeModalFooter = document.getElementById('close-modal-footer');
+
+        function openModal(recipe) {
+          // Populate Data
+          document.getElementById('modal-title').textContent = recipe.title;
+          document.getElementById('modal-image').src = recipe.image;
+          document.getElementById('modal-calories').textContent = recipe.calories;
+          document.getElementById('modal-protein').textContent = recipe.protein;
+          document.getElementById('modal-carbs').textContent = recipe.carbs;
+          document.getElementById('modal-fat').textContent = recipe.fat;
+          
+          // Populate Tags
+          const tagsContainer = document.getElementById('modal-tags');
+          tagsContainer.innerHTML = '';
+          recipe.tags.forEach(tag => {
+            const span = document.createElement('span');
+            span.className = `px-3 py-1 ${getTagColor(tag)} text-xs font-bold rounded-full`;
+            span.textContent = tag.toUpperCase();
+            tagsContainer.appendChild(span);
+          });
+
+          // Populate Ingredients (Mock randomized)
+          const ingredientsList = document.getElementById('modal-ingredients');
+          ingredientsList.innerHTML = '';
+          const mockIngredients = [
+            'Fresh Salmon Fillet', 'Olive Oil', 'Lemon Juice', 'Garlic Cloves', 
+            'Cherry Tomatoes', 'Zucchini', 'Bell Peppers', 'Fresh Dill', 'Salt & Pepper'
+          ];
+          mockIngredients.forEach(ing => {
+            ingredientsList.innerHTML += `
+              <div class="flex items-center gap-3">
+                <input type="checkbox" class="w-5 h-5 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer" />
+                <span class="text-gray-700 select-none">${ing}</span>
+              </div>
+            `;
+          });
+
+          // Show Modal
+          modalBackdrop.classList.remove('hidden');
+          modal.classList.remove('hidden');
+          
+          // Trigger animations
+          setTimeout(() => {
+            modalBackdrop.classList.remove('opacity-0');
+            modalContent.classList.remove('scale-95', 'opacity-0');
+          }, 10);
+        }
+
+        function closeModal() {
+          modalBackdrop.classList.add('opacity-0');
+          modalContent.classList.add('scale-95', 'opacity-0');
+          
+          setTimeout(() => {
+            modalBackdrop.classList.add('hidden');
+            modal.classList.add('hidden');
+          }, 300);
+        }
+
+        closeModalBtn.addEventListener('click', closeModal);
+        closeModalFooter.addEventListener('click', closeModal);
+        modalBackdrop.addEventListener('click', closeModal);
+
+        // Expose to window for inline calls
+        window.openRecipe = (id) => {
+          const recipe = recipes.find(r => r.id === id);
+          if (recipe) openModal(recipe);
+        };
+      });
+
+      // --- Render Functions ---
+      
+      function getTagColor(tag) {
+        if(tag.includes('Protein')) return 'bg-emerald-100 text-emerald-700';
+        if(tag.includes('Carb')) return 'bg-blue-100 text-blue-700';
+        if(tag.includes('Vegan')) return 'bg-green-100 text-green-700';
+        if(tag.includes('Gluten')) return 'bg-purple-100 text-purple-700';
+        if(tag.includes('Keto')) return 'bg-rose-100 text-rose-700';
+        return 'bg-gray-100 text-gray-700';
+      }
+
+      function renderCategories() {
+        const container = document.getElementById('categories-grid');
+        container.innerHTML = categories.map(cat => `
+          <div class="bg-gray-50 rounded-xl p-3 hover:bg-white hover:shadow-md transition-all cursor-pointer border border-transparent hover:border-gray-100 group">
+            <div class="flex items-center gap-2.5 mb-2">
+              <div class="w-10 h-10 ${cat.bg} rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform">
+                <i class="fa-solid ${cat.icon} ${cat.color} text-lg"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-bold text-gray-900 text-sm truncate">${cat.name}</h3>
+                <p class="text-[10px] text-gray-500 truncate">${cat.count}</p>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderRecipes() {
+        const container = document.getElementById('recipes-grid');
+        container.innerHTML = recipes.map(recipe => `
+          <div class="bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 group border border-gray-100 h-full flex flex-col cursor-pointer" onclick="openRecipe(${recipe.id})">
+            <div class="h-48 overflow-hidden relative">
+              <img src="${recipe.image}" alt="${recipe.title}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+              <div class="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-lg text-xs font-bold shadow-sm flex items-center gap-1">
+                <i class="fa-solid fa-star text-amber-400"></i> ${recipe.rating}
+              </div>
+              <div class="absolute bottom-3 left-3 bg-black/60 backdrop-blur-sm px-2 py-1 rounded-lg text-xs font-medium text-white flex items-center gap-1">
+                <i class="fa-solid fa-clock"></i> ${recipe.time}
+              </div>
+            </div>
+            <div class="p-4 flex flex-col flex-1">
+              <div class="mb-2 flex flex-wrap gap-1">
+                ${recipe.tags.slice(0, 2).map(tag => `<span class="px-2 py-0.5 bg-gray-100 text-gray-600 text-[10px] rounded-md font-medium uppercase tracking-wide">${tag}</span>`).join('')}
+              </div>
+              <h3 class="font-bold text-gray-900 text-lg mb-1 leading-tight group-hover:text-emerald-600 transition-colors line-clamp-1">${recipe.title}</h3>
+              <p class="text-sm text-gray-500 mb-3 flex items-center gap-2">
+                <span class="w-1 h-1 bg-gray-400 rounded-full"></span> ${recipe.calories} kcal
+                <span class="w-1 h-1 bg-gray-400 rounded-full"></span> ${recipe.protein} Protein
+              </p>
+              <div class="mt-auto pt-3 border-t border-gray-50 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                   <div class="w-6 h-6 rounded-full bg-gray-200 flex items-center justify-center text-[10px] font-bold text-gray-500">
+                     ${recipe.chef.charAt(0)}
+                   </div>
+                   <span class="text-xs text-gray-500">${recipe.chef}</span>
+                </div>
+                <button class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-all">
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function addToCart() {
+        Swal.fire({
+          title: 'Added!',
+          text: 'Ingredients have been added to your shopping list.',
+          icon: 'success',
+          confirmButtonColor: '#10b981',
+          confirmButtonText: 'Great!'
+        });
+      }
+    </script>
+  </body>
+</html>
